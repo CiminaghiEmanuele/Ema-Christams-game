@@ -1,0 +1,12 @@
+{
+ "idle":["pronto"],
+ "run":["corsa-1","corsa-2","corsa-3","corsa-2"],
+ "jump":["piegamento","salto","discesa","atterraggio"],
+ "throw":["palla","carica","lancio"],
+ "pickup":["raccolta","regalo"],
+ "slide":["scivolata"],
+ "hit":["colpito"],
+ "win":["vittoria"],
+ "gameOver":["sconfitta"],
+ "success":["pollice"]
+}

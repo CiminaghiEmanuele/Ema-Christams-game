@@ -1,0 +1,11 @@
+{
+  "idle": "sorriso.png",
+  "playing": "concentrato.png",
+  "combo": "occhiolino.png",
+  "win": "vittoria.png",
+  "bonus": "sorpresa.png",
+  "hit": "rabbia.png",
+  "gameOver": "tristezza.png",
+  "lowTime": "panico.png",
+  "inactive": "sonno.png"
+}

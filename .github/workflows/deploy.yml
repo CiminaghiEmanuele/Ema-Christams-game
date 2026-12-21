@@ -1,0 +1,63 @@
+name: Deploy Arcade (manuale)
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Digita PUBBLICA per confermare la pubblicazione su risorse Azure già configurate.'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: production-arcade
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'PUBBLICA'
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            api/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix api
+      - run: npm run lint && npm run test && npm run build && npm run build --prefix api
+        env:
+          VITE_API_URL: '/api/arcade'
+      - name: Prepara il pacchetto Functions
+        run: |
+          mkdir api-package
+          cp -r api/dist api/host.json api/package*.json api-package/
+          npm ci --prefix api-package --omit=dev
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Pubblica il backend Flex Consumption
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ vars.AZURE_FUNCTION_NAME }}
+          package: api-package
+          sku: flexconsumption
+          remote-build: false
+      - name: Pubblica il sito statico
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: upload
+          api_location: ''
+          app_location: dist
+          output_location: ''
+          skip_app_build: true
