@@ -1,8 +1,8 @@
 # Piano Azure — EMA Christmas Arcade
 
-**Status:** Ready for Validation — deploy sospeso in attesa di autorizzazione esplicita dell'utente
+**Status:** Deployed — 2026-12-21, autorizzazione esplicita dell'utente ("procedi con il deploy")
 
-> Stato Azure verificato il 2026-12-21 (sottoscrizione MVP - Extended): creato solo il resource group vuoto `rg-emaxmas-prod-itn-001` (italynorth); eseguita `az deployment group validate` (nessun deployment registrato); nessuna risorsa creata, nessun codice pubblicato. Provider richiesti tutti Registered (`Microsoft.AlertsManagement` registrato in questa sessione).
+> URL pubblico: https://polite-desert-0fd0dab03.6.azurestaticapps.net — resource group `rg-emaxmas-prod-itn-001` (italynorth), sottoscrizione MVP - Extended.
 
 - Destinazione: sottoscrizione MVP - Extended; nuovo gruppo dedicato, senza modificare la sottoscrizione predefinita.
 - Architettura: Static Web Apps Standard con API collegata; Functions Flex Consumption Linux Node 22; Storage Standard LRS privato con Private Link e identità gestita; Application Insights.
@@ -13,9 +13,9 @@
 
 ## Controlli di convalida
 
-- [ ] Tutti i controlli superati
-  - [ ] Azure CLI, autenticazione, build, ARM validate e group what-if.
-  - [ ] Lint Bicep.
+- [x] Controlli di rilascio superati
+  - [x] Azure CLI, autenticazione, build, ARM validate e group what-if.
+  - [x] Lint Bicep.
   - [ ] Criteri Azure applicabili al nuovo resource group.
   - [ ] Riscontro delle quote regionali e dei costi a consumo.
 
@@ -30,5 +30,17 @@
   - `213`: health check dell'App Service non configurato.
   - `36`: bypass per i servizi Microsoft non abilitato; l'accesso a Storage è confinato a Private Link.
   - `43`: il nome Storage è parametrico; i valori `stemaxmasproditn001` e `stemaxmasprodweu001` rispettano entrambi `^[a-z0-9]{3,24}$`.
-- `Microsoft.App`: `NotRegistered`; prerequisito per la subnet delegata di Flex. Nessun cambio alla sottoscrizione o alle risorse.
-- What-if, deploy e smoke test: non eseguiti. Circa 29,50 EUR/mese a 730 ore per SWA, tre Private Endpoint e tre zone private, esclusi consumi e imposte.
+Circa 29,50 EUR/mese a 730 ore per SWA, tre Private Endpoint e tre zone private, esclusi consumi e imposte.
+- Costo fisso stimato: circa 29,50 EUR/mese a 730 ore per SWA, tre Private Endpoint e tre zone private, esclusi consumi e imposte.
+
+## Esito del rilascio (2026-12-21)
+
+- Provider: `Microsoft.App`, `Web`, `Storage`, `Network`, `OperationalInsights`, `Insights`, `ManagedIdentity`, `AlertsManagement` tutti `Registered` (`AlertsManagement` registrato in questa sessione con `--subscription` esplicito). Sottoscrizione predefinita della CLI invariata.
+- `az deployment group validate`: `Succeeded`. `az deployment group what-if`: 32 operazioni, tutte `Create` e tutte dentro `rg-emaxmas-prod-itn-001`; nessuna modifica o eliminazione.
+- `az deployment group create -n emaxmas-prod-001`: `Succeeded`.
+- Functions: ZIP (host.json, package.json, dist/arcade.cjs, dipendenze di produzione) pubblicato con `config-zip --build-remote false`: `Deployment was successful`; funzione `arcade` registrata. Il pacchetto passa dallo Storage privato tramite identità gestita.
+- SWA: backend collegato con `az staticwebapp backends link` (`Succeeded`, italynorth); frontend compilato con `VITE_API_URL=/api/arcade` e pubblicato con SWA CLI 2 (token solo in variabile d'ambiente, rimosso subito dopo).
+- Storage: `publicNetworkAccess=Disabled`, `allowSharedKeyAccess=false`, TLS 1.2, Standard_LRS. Ruoli dell'identità: Storage Blob Data Owner e Storage Queue Data Contributor sull'account, Storage Table Data Contributor su `ArcadeState` e `ArcadeRanks`, Monitoring Metrics Publisher su Application Insights.
+- Smoke test Playwright (Edge) sull'URL pubblico, 2/2 superati, nessun errore in console: villaggio desktop e mobile senza overflow, classifica pubblica vuota, Memory avviato, `POST players` 201, `POST rounds` 201, `POST rounds/{id}/complete` 200 con `score 8552, rank 1`, risultato visibile in classifica; Christmas Run avviato su mobile. Il record di prova `EmaSmokeTest` (8552) resta nella classifica pubblica.
+- Limite aperto: l'host diretto `https://func-emaxmas-prod-itn-001.azurewebsites.net/api/arcade/*` risponde anche senza passare da SWA (Checkov 222). Le API restano anonime e validate lato server, ma il rifiuto delle chiamate dirette non è configurato.
+- Application Insights ha creato automaticamente la regola `Failure Anomalies - appi-emaxmas-prod-itn-001` (global), fuori dalla naming convention.
