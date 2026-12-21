@@ -59,11 +59,57 @@ L'API sotto `/api/arcade` espone `POST /players`, `POST /rounds`, `POST /rounds/
 
 **Limite della classifica pubblica:** il server genera i seed e ricalcola i replay di Christmas Memory e Azure Christmas Outage. Gli altri quattro giochi sono esclusi finché non avranno un replay verificabile lato server: il totale online è quindi al massimo 20.000 punti. La modalità offline, compreso il fallback a rete assente, non invia in seguito i punteggi. Scadenza, deduplicazione, controllo delle sequenze e dei tempi riducono gli invii non validi, ma non provano che la partita sia umana. Le posizioni oltre la top 100 richiedono la lettura delle righe precedenti; è una scelta per volumi contenuti, non un indice di rango a costo costante.
 
-## Azure — in attesa di approvazione
+## Azure — infrastruttura e pubblicazione
 
-Il piano propone **Static Web Apps Standard** con backend collegato via `/api`, **Azure Functions Flex Consumption** Linux con Node.js 22, **Storage Standard LRS** privato con VNet/Private Link e identità gestita con ruoli dati minimi. Application Insights è facoltativo. L'ingresso HTTP di Functions deve restare raggiungibile per il collegamento SWA e protetto tramite il meccanismo di autenticazione del collegamento; il vincolo di rete privata riguarda Storage. La regione preferita per Functions e Storage è **Italy North**, con **West Europe** in alternativa, previa verifica di SKU e quote; la regione SWA va verificata a parte. Nessun file Bicep è stato generato e nessuna risorsa è stata creata.
+Il Bicep in `infra/` configura **Static Web Apps Standard** in West Europe e, in Italy North, **Azure Functions Flex Consumption** Linux con Node.js 22, rete virtuale, Storage Standard LRS privato e Application Insights con Log Analytics. `infra/prod.bicepparam` abilita Insights; le alternative supportate dal template sono West Europe per il backend e Insights disabilitato. Lo Storage consente solo HTTPS, senza chiavi condivise: Blob, Queue e Table usano Private Link. L'identità gestita ha i ruoli Blob/Queue necessari all'host e all'archivio di distribuzione, accesso dati limitato alle due tabelle dell'arcade e, se abilitata, pubblicazione della telemetria a Insights. L'ingresso Functions resta raggiungibile da SWA: collegare il backend **prima** di pubblicare il codice e verificare che una richiesta diretta a Functions sia rifiutata.
 
-Dopo approvazione, si potrà controllare la sottoscrizione in sola lettura con `az account show`, `az functionapp list-flexconsumption-locations -o table` e `az provider show --namespace Microsoft.Web --query "resourceTypes[?resourceType=='staticSites'].locations[]" -o table`. Questi elenchi non sostituiscono la verifica delle quote e della disponibilità nella sottoscrizione. Vedi i riferimenti Microsoft per [regioni di Flex Consumption](https://learn.microsoft.com/azure/azure-functions/flex-consumption-plan), [API Functions collegate a SWA](https://learn.microsoft.com/azure/static-web-apps/functions-bring-your-own) e [Functions con rete virtuale](https://learn.microsoft.com/azure/azure-functions/functions-networking-options).
+I nomi seguono le [abbreviazioni CAF](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/resource-abbreviations): `<tipo>-emaxmas-prod-<regione>-001`, con `itn` o `weu` (la regione SWA è indipendente). Ad esempio: `rg-emaxmas-prod-itn-001`, `func-emaxmas-prod-itn-001`, `stapp-emaxmas-prod-weu-001`. Lo Storage usa `stemaxmasproditn001`, conforme ai limiti del servizio; le zone DNS globali mantengono i nomi obbligatori `privatelink.{blob,queue,table}.core.windows.net`. Subnet, endpoint e NIC includono anche la funzione o il sottoservizio. Nomi tecnici obbligatori come `default` e gli ID deterministici di RBAC non seguono il prefisso CAF.
+
+Prima di qualunque modifica, confermare i permessi, le quote e i costi della sottoscrizione. Per Flex con VNet, [Microsoft.App deve risultare registrato](https://learn.microsoft.com/azure/azure-functions/flex-consumption-how-to#configure-virtual-network-integration): la registrazione cambia lo stato della sottoscrizione, non quello del resource group. Il preflight ha trovato il provider non registrato; non è stata creata alcuna risorsa. Il prezzo indicativo per SWA Standard, tre endpoint e tre zone private è **circa 29,50 €/mese** a 730 ore, prima di imposte e consumi (Functions, telemetria, Storage e traffico); non è un tetto di spesa.
+
+**Comandi di rilascio, da eseguire solo dopo il completamento dei controlli e l'autorizzazione al rilascio.** Usare PowerShell e indicare sempre la sottoscrizione:
+
+```powershell
+$sub = '<ID sottoscrizione MVP - Extended>'
+$rg = 'rg-emaxmas-prod-itn-001'
+$fn = 'func-emaxmas-prod-itn-001'
+$swa = 'stapp-emaxmas-prod-weu-001'
+
+az bicep build --file infra\main.bicep --stdout > $null
+az bicep build-params --file infra\prod.bicepparam --stdout > $null
+az provider show --namespace Microsoft.App --subscription $sub --query registrationState -o tsv
+az functionapp list-flexconsumption-runtimes --runtime node --location italynorth --subscription $sub -o table
+az group exists --name $rg --subscription $sub
+```
+
+Non proseguire se i controlli falliscono o il gruppo esiste già. Dopo aver verificato che il nome è libero, creare il gruppo e ispezionare il piano senza pubblicare:
+
+```powershell
+az group create --name $rg --location italynorth --subscription $sub
+az deployment group what-if --subscription $sub --resource-group $rg --mode Incremental --parameters infra\prod.bicepparam
+```
+
+Solo dopo un what-if di sole creazioni, senza risorse ignorate o modifiche inattese:
+
+```powershell
+az deployment group create --subscription $sub --resource-group $rg --mode Incremental --parameters infra\prod.bicepparam
+$functionId = az functionapp show --name $fn --resource-group $rg --subscription $sub --query id -o tsv
+az staticwebapp backends link --name $swa --resource-group $rg --subscription $sub --backend-resource-id $functionId --backend-region italynorth
+```
+
+Per pubblicare Functions, usare Node.js 22 ed eseguire `npm --prefix api run build`. Preparare una directory pulita con `api\host.json`, `api\package.json`, `api\package-lock.json` e il file compilato `api\dist\arcade.cjs` nella sottocartella `dist`. Eseguire `npm ci --omit=dev` nella directory di staging e creare lo ZIP con `host.json` alla radice, senza includere `local.settings.json` o file `.env`. Per il frontend, compilare con `VITE_API_URL=/api/arcade`.
+
+```powershell
+az functionapp deployment source config-zip --name $fn --resource-group $rg --subscription $sub --src '<ZIP Functions>' --build-remote false
+$env:VITE_API_URL = '/api/arcade'
+npm run build
+if ($LASTEXITCODE -ne 0) { throw 'Build frontend non riuscita.' }
+$env:SWA_CLI_DEPLOYMENT_TOKEN = az staticwebapp secrets list --name $swa --resource-group $rg --subscription $sub --query properties.apiKey -o tsv
+if ($LASTEXITCODE -ne 0 -or -not $env:SWA_CLI_DEPLOYMENT_TOKEN) { throw 'Token di pubblicazione SWA non disponibile.' }
+try { swa deploy .\dist --env production } finally { Remove-Item Env:\SWA_CLI_DEPLOYMENT_TOKEN -ErrorAction SilentlyContinue }
+```
+
+Installare la [SWA CLI](https://learn.microsoft.com/azure/static-web-apps/static-web-apps-cli) prima del rilascio e non stampare il token. Verificare su HTTPS l'avvio di un gioco, la classifica inizialmente vuota e un replay Memory autenticato e accettato via `/api`. Il collegamento Flex/SWA, la pubblicazione verso Storage privato e l'inoltro dell'autorizzazione applicativa richiedono ancora convalida live.
 
 La pipeline `.github/workflows/deploy.yml` **non viene eseguita sui push**. È predisposta per risorse già create e collegate, su `main`, con conferma `PUBBLICA` e ambiente GitHub `production`. Prima di usarla servono autorizzazione separata, approvatori sull'ambiente, configurazione OIDC (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`), nome dell'app (`AZURE_FUNCTION_NAME`), token SWA come secret e `ARCADE_TABLE_ENDPOINT` in Functions. In cloud l'app usa Managed Identity, non `ARCADE_TABLE_CONNECTION`. Il ruolo dati dell'app per la persistenza è `Storage Table Data Contributor`; i ruoli necessari allo storage host e di distribuzione di Functions vanno verificati separatamente. La pipeline e la rete privata non sono state verificate su Azure.
 

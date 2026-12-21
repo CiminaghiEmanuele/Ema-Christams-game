@@ -8,3 +8,4 @@ test-results/
 !.env.example
 local.settings.json
 .azurite/
+.azure/validate-status.json
