@@ -1,6 +1,8 @@
 # Piano Azure — EMA Christmas Arcade
 
-**Status:** Ready for Validation
+**Status:** Ready for Validation — deploy sospeso in attesa di autorizzazione esplicita dell'utente
+
+> Stato Azure verificato il 2026-12-21 (sottoscrizione MVP - Extended): creato solo il resource group vuoto `rg-emaxmas-prod-itn-001` (italynorth); eseguita `az deployment group validate` (nessun deployment registrato); nessuna risorsa creata, nessun codice pubblicato. Provider richiesti tutti Registered (`Microsoft.AlertsManagement` registrato in questa sessione).
 
 - Destinazione: sottoscrizione MVP - Extended; nuovo gruppo dedicato, senza modificare la sottoscrizione predefinita.
 - Architettura: Static Web Apps Standard con API collegata; Functions Flex Consumption Linux Node 22; Storage Standard LRS privato con Private Link e identità gestita; Application Insights.
