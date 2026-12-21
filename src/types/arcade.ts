@@ -36,6 +36,7 @@ export interface GameHud {
   seconds: number
   duration: number
   lives?: number
+  combo?: number
   detail?: string
 }
 

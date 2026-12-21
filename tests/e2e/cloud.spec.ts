@@ -35,3 +35,23 @@ test('giocare in locale e consultare la classifica non trasmette il nickname', a
   await page.getByRole('button', { name: 'Classifica', exact: true }).click()
   await expect.poll(() => requests).toEqual(['GET /api/arcade/leaderboard'])
 })
+
+test('il podio mostra solo i primi tre record e conserva la posizione fuori dal podio', async ({ page }) => {
+  const rows = ['Aurora', 'Campanella', 'Fiocco', 'Cometa'].map((nickname, i) => ({
+    id: `player-${i}`, nickname, rank: i + 1, score: 8400 - i * 100, date: '2026-12-20',
+  }))
+  await page.route(url => url.pathname === '/api/arcade/leaderboard', async route => {
+    const total = new URL(route.request().url()).searchParams.get('game') === 'total'
+    await route.fulfill({ json: total ? { rows, mine: rows[3] } : { rows: rows.slice(0, 1) } })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Classifica', exact: true }).click()
+  const podium = page.getByRole('list', { name: 'Primi classificati' }).getByRole('listitem')
+  await expect(podium).toHaveCount(3)
+  await expect(podium).toContainText(['Aurora', 'Campanella', 'Fiocco'])
+  await expect(page.getByText('La tua posizione: 4')).toBeVisible()
+  await expect(page.locator('.board-list')).toContainText('Cometa')
+  await page.getByLabel('Gioco').selectOption('christmas-memory')
+  await expect(podium).toHaveCount(1)
+  await expect(podium).toContainText(['Aurora'])
+})

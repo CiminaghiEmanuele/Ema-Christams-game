@@ -43,7 +43,7 @@ class Snowball extends ArcadeScene {
   }
   protected cancelPointer() { this.pressed = null }
   protected status() {
-    return this.elapsed >= 70 ? `Gigante di neve: ${this.bossHp} / 7` : [super.status(), 'Evita gli amici con la sciarpa verde'].filter(Boolean).join(' · ')
+    return this.elapsed >= 70 ? `Gigante di neve: ${this.bossHp} / 7` : 'Evita gli amici con la sciarpa verde'
   }
   protected metrics() { return { hits: this.hits, boss: this.bossDefeated } }
   protected timeVictory() { return this.bossDefeated }
@@ -134,15 +134,24 @@ class Snowball extends ArcadeScene {
   protected paint() {
     const g = this.gfx.clear()
     const front = this.fg.clear()
-    g.fillStyle(0x081b3a, .43).fillRect(0, 0, W, H)
+    g.fillStyle(0x081b3a, .19).fillRect(0, 0, W, H)
+    for (let i = 0; i < 13; i++) fir(g, i * 81 - 12, 272 + i % 3 * 13, 60 + i % 4 * 14, i % 2 ? 0x416084 : 0x365775)
+    g.fillStyle(0x7e9cc5).fillEllipse(W / 2 - 28, 488, 1250, 473)
+    g.fillStyle(0xa1bcdd).fillEllipse(W / 2 - 24, 495, 1150, 464)
     g.fillStyle(0xaac9ea).fillEllipse(W / 2, 460, 1150, 245)
     g.fillStyle(0xd5e9fb).fillEllipse(W / 2, 495, 1110, 202)
     for (const cover of covers) {
       if (cover.kind === 'window') {
+        g.fillStyle(0xffd18a, .20).fillEllipse(cover.x + 2, cover.y + 65, 185, 35)
+        g.fillStyle(0x435477, .32).fillEllipse(cover.x + 9, cover.y + 62, 136, 24)
         g.fillStyle(0x824b63).fillRoundedRect(cover.x - 57, cover.y - 94, 116, 154, 7)
+        g.fillStyle(0x643d56).fillRoundedRect(cover.x + 28, cover.y - 90, 31, 145, 7)
+        g.fillStyle(0x4a3d5b).fillTriangle(cover.x, cover.y - 119, cover.x - 72, cover.y - 82, cover.x + 73, cover.y - 82)
         g.fillStyle(0xf1f9ff).fillTriangle(cover.x, cover.y - 128, cover.x - 74, cover.y - 86, cover.x + 73, cover.y - 87)
+        g.fillStyle(0xb6cdeb, .8).fillTriangle(cover.x, cover.y - 128, cover.x + 11, cover.y - 87, cover.x + 73, cover.y - 87)
         g.fillStyle(0xffbb69).fillRoundedRect(cover.x - 40, cover.y - 74, 80, 90, 12)
         g.fillStyle(0x503e68, .6).fillRoundedRect(cover.x - 34, cover.y - 68, 68, 83, 10)
+        g.lineStyle(1, 0xeeb9a8, .25).lineBetween(cover.x - 31, cover.y - 44, cover.x + 31, cover.y - 44)
       }
     }
     for (const t of this.targets.items) {

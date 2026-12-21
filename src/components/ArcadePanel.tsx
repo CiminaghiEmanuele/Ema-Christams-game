@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Award, LockKeyhole, Medal, Snowflake, Star } from 'lucide-react'
+import { Award, Crown, LockKeyhole, Medal, Star, Trophy } from 'lucide-react'
 import { games, scoreText } from '../config/arcade'
 import { badges, stars, totalScore } from '../services/profile'
 import type { Profile } from '../services/profile'
@@ -52,7 +52,7 @@ export function AchievementPanel({ profile }: { profile: Profile | null }) {
 }
 
 function Empty({ text }: { text: string }) {
-  return <div className="empty"><div><Snowflake size={54} /><Star size={17} /></div><b>Nessun record sulla neve</b><p>{text}</p></div>
+  return <div className="empty"><div><img src="/assets/environment/lanterna.svg" alt="" /><Star size={16} /></div><b>Nessun record sulla neve</b><p>{text}</p></div>
 }
 
 export function Leaderboard({ profile, player }: { profile: Profile | null; player?: CloudPlayer }) {
@@ -105,12 +105,26 @@ function PublicBoard({ game, limit, player }: { game: BoardGame; limit: 10 | 100
 
 function BoardRows({ board }: { board: Board }) {
   if (!board.rows.length) return <Empty text="Gioca una partita e lascia la prima impronta." />
+  const podium = board.rows.filter(row => row.rank >= 1 && row.rank <= 3)
+  const rest = board.rows.filter(row => row.rank > 3)
   return <>
-    <ol className="board-list">{board.rows.map(row => <li key={row.id} className={row.id === board.mine?.id ? 'mine' : ''}>
-      <span className={`medal medal-${row.rank}`}>{row.rank <= 3 && <Medal size={17} />}{row.rank}</span>
+    {!!podium.length && <section className="podium-stage" aria-labelledby="podium-heading">
+      <p className="podium-heading" id="podium-heading"><Trophy size={15} /> PODIO DEL POLO NORD</p>
+      <ol className="podium" data-count={podium.length} aria-label="Primi classificati">
+        {podium.map(row => <li key={row.id} data-rank={row.rank} value={row.rank} data-mine={row.id === board.mine?.id}>
+          <div className="podium-medal">{row.rank === 1 ? <Crown /> : <Medal />}</div>
+          <span className="podium-name" title={row.nickname}>{row.nickname}</span>
+          <strong>{scoreText.format(row.score)} <small>pt</small></strong>
+          <time dateTime={row.date || undefined}>{row.date ? date.format(new Date(row.date)) : '—'}</time>
+          <div className="podium-block"><b>{row.rank}</b><small>{['', 'Oro', 'Argento', 'Bronzo'][row.rank]}</small></div>
+        </li>)}
+      </ol>
+    </section>}
+    {!!rest.length && <ol start={rest[0].rank} className="board-list">{rest.map(row => <li key={row.id} value={row.rank} className={row.id === board.mine?.id ? 'mine' : ''}>
+      <span className="medal">{row.rank}</span>
       <span>{row.nickname}<small>{row.date ? date.format(new Date(row.date)) : '—'}</small></span>
       <strong>{scoreText.format(row.score)}</strong>
-    </li>)}</ol>
+    </li>)}</ol>}
     <p className="eyebrow">{board.mine ? `La tua posizione: ${board.mine.rank}` : 'Nessun risultato personale in questa classifica'}</p>
   </>
 }

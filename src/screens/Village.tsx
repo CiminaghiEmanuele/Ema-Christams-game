@@ -9,6 +9,7 @@ import { Brand } from '../components/Brand'
 import { Snow } from '../components/Ui'
 
 const signs = [Flag, Swords, Snowflake, Gift, Server, Trees]
+const lamps = [[24.9, 56], [38.9, 64], [61.7, 64], [71.6, 52], [70.3, 79], [81.7, 64], [90.7, 49]]
 
 export function Village({ records, start, selected, select }: {
   records: Partial<Record<GameId, { score: number }>>
@@ -36,6 +37,12 @@ export function Village({ records, start, selected, select }: {
     }
     if (drag.current.moving) event.currentTarget.scrollLeft = drag.current.left - delta
   }
+  function parallax(event: PointerEvent<HTMLElement>) {
+    if (reduced || event.pointerType !== 'mouse') return
+    const box = event.currentTarget.getBoundingClientRect()
+    event.currentTarget.style.setProperty('--view-x', `${(event.clientX - box.left - box.width / 2) / box.width * 30}px`)
+    event.currentTarget.style.setProperty('--view-y', `${(event.clientY - box.top - box.height / 2) / box.height * 18}px`)
+  }
   function navigate(direction: number) {
     const next = gameIds[(landmarkIndex + direction + gameIds.length) % gameIds.length]
     select(next)
@@ -46,8 +53,9 @@ export function Village({ records, start, selected, select }: {
     }
   }
   return (
-    <main className="village" id="contenuto">
-      <section className="village-frame" aria-labelledby="village-title">
+    <main className="village scene-enter" id="contenuto">
+      <section className="village-frame" aria-labelledby="village-title" onPointerMove={parallax}
+        onPointerLeave={event => { event.currentTarget.style.removeProperty('--view-x'); event.currentTarget.style.removeProperty('--view-y') }}>
         <div className="village-viewport" ref={map} data-dragging={dragging}
           onPointerDown={event => {
             if (event.pointerType === 'mouse' && event.button === 0) drag.current = { x: event.clientX, left: event.currentTarget.scrollLeft, moving: false }
@@ -59,6 +67,8 @@ export function Village({ records, start, selected, select }: {
         >
           <div className="village-map">
             <img className="village-art" src="/assets/environment/villaggio.svg" alt="" draggable="false" fetchPriority="high" />
+            <div className="village-lighting" aria-hidden="true">{lamps.map(([x, y], i) =>
+              <i key={x} style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${-i * .63}s` }} />)}</div>
             <div className="village-hero">
               <div className="hero-halo" />
               <div className="hero-shadow" />
@@ -78,12 +88,15 @@ export function Village({ records, start, selected, select }: {
             })}
           </div>
         </div>
+        <div className="village-aurora" aria-hidden="true" />
+        <Snow count={25} layer="far" />
+        <div className="village-lanterns" aria-hidden="true"><i /><i /></div>
         <div className="village-heading">
           <div className="edition"><span /> POLO NORD <span className="edition-dot" /> EDIZIONE NATALE</div>
           <Brand />
           <h1 id="village-title">Il Natale ha bisogno di te!</h1>
         </div>
-        <Snow />
+        <Snow count={25} />
         <div className="explore"><Compass size={16} /> Scorri per esplorare il villaggio <ChevronRight size={15} /></div>
       </section>
       <div className="village-bottom">

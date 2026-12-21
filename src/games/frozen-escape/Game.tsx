@@ -45,7 +45,7 @@ class Frozen extends ArcadeScene {
   protected pointerUp() { this.joy = null }
   protected cancelPointer() { this.joy = null }
   protected metrics() { return { crystals: this.crystalCount } }
-  protected status() { return this.shieldUntil > this.elapsed ? 'Scudo attivo' : super.status() || 'Le zone verdi restano stabili' }
+  protected status() { return this.shieldUntil > this.elapsed ? 'Scudo attivo' : 'Le zone verdi restano stabili' }
 
   private tileAt(x: number, y: number) {
     const line = clamp(Math.floor((y - top) / size), 0, rows - 1)
@@ -126,7 +126,9 @@ class Frozen extends ArcadeScene {
   protected paint() {
     const g = this.gfx.clear()
     const front = this.fg.clear()
-    g.fillStyle(0x031639, .46).fillRect(0, 0, W, H)
+    g.fillStyle(0x031639, .25).fillRect(0, 0, W, H)
+    g.fillStyle(0x1d3559, .74).fillRoundedRect(left - 23, top - 13, cols * size + 46, rows * size + 45, 39)
+    g.fillStyle(0x8eafd4).fillRoundedRect(left - 20, top - 14, cols * size + 40, rows * size + 42, 37)
     g.fillStyle(0xe5f5ff).fillRoundedRect(left - 18, top - 18, cols * size + 36, rows * size + 36, 36)
     g.fillStyle(0x386ca0).fillRoundedRect(left - 9, top - 9, cols * size + 18, rows * size + 18, 28)
     for (const t of this.tiles) {
@@ -140,6 +142,7 @@ class Frozen extends ArcadeScene {
           .beginPath().moveTo(x + 7, y + 13).lineTo(x + 29, y + 26).lineTo(x + 24, y + 43).lineTo(x + 51, y + 55).strokePath()
         g.lineBetween(x + 28, y + 26, x + 49, y + 9)
       } else {
+        g.fillStyle(0xc3e9ff, .15).fillTriangle(x + 2, y + 8, x + size - 5, y + 5, x + 9, y + size - 6)
         g.lineStyle(2, 0xf4fdff, .34).lineBetween(x + 7, y + 40, x + 43, y + 7)
       }
       if (blocks.has(index)) {

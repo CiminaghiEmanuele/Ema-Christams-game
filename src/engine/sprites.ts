@@ -24,13 +24,19 @@ export function star(g: GameObjects.Graphics, x: number, y: number, r: number, c
 }
 
 export function fir(g: GameObjects.Graphics, x: number, y: number, size: number, color = 0x255976) {
+  g.fillStyle(0x1a3457, .22).fillEllipse(x + size * .13, y, size * .8, size * .14)
   g.fillStyle(0x5e5c78).fillRoundedRect(x - size * .06, y - size * .16, size * .12, size * .16, 2)
-  for (let i = 0; i < 3; i++) {
+  for (let i = 2; i >= 0; i--) {
     const half = size * (.23 + i * .06)
     const top = y - size * (1 - i * .25)
     const bottom = top + size * .48
-    g.fillStyle(color).fillTriangle(x, top, x - half, bottom, x + half, bottom)
-    g.fillStyle(0xe2f4ff, .8).fillTriangle(x, top, x - half * .65, bottom - size * .16, x + half * .65, bottom - size * .16)
+    g.fillStyle(color).beginPath().moveTo(x, top)
+      .lineTo(x - half * .64, bottom - size * .12).lineTo(x - half, bottom - size * .035)
+      .lineTo(x - half * .48, bottom).lineTo(x, bottom - size * .025).lineTo(x + half * .56, bottom)
+      .lineTo(x + half, bottom - size * .052).lineTo(x + half * .64, bottom - size * .13).closePath().fillPath()
+    g.fillStyle(0x071a36, .26).fillTriangle(x, top, x + half, bottom - size * .052, x + half * .12, bottom - size * .027)
+    g.fillStyle(0xb2cbe8, .84).fillTriangle(x, top, x - half * .84, bottom - size * .105, x + half * .78, bottom - size * .127)
+    g.fillStyle(0xebf5ff, .85).fillTriangle(x, top, x - half * .72, bottom - size * .15, x + half * .18, bottom - size * .173)
   }
 }
 

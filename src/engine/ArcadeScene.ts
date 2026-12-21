@@ -65,12 +65,12 @@ export abstract class ArcadeScene extends Phaser.Scene {
 
   preload() {
     this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, this.options.loadError)
-    this.load.image('villaggio', '/assets/environment/villaggio.svg')
+    this.load.svg('paesaggio', '/assets/environment/foresta.svg')
     for (const file of poseNames(['idle', 'hit', 'win', 'gameOver', ...this.actions])) this.load.image(`ema-${file}`, poseUrl(file))
   }
 
   create() {
-    this.art = this.add.image(0, 0, 'villaggio').setOrigin(0, 0).setDisplaySize(W, H)
+    this.art = this.add.image(0, 0, 'paesaggio').setOrigin(0, 0).setDisplaySize(W, H)
     this.gfx = this.add.graphics()
     this.sprite = this.add.image(0, 0, 'ema-pronto').setOrigin(224 / 448, 440 / 448).setVisible(false)
     this.fg = this.add.graphics()
@@ -131,11 +131,11 @@ export abstract class ArcadeScene extends Phaser.Scene {
 
   private emitHud() {
     this.nextHud = this.elapsed + .1
-    this.options.updateHud({ score: normalizeScore(this.score), seconds: Math.max(0, Math.ceil(this.deadline - this.elapsed)), duration: this.deadline, lives: this.lives, detail: this.status() })
+    this.options.updateHud({ score: normalizeScore(this.score), seconds: Math.max(0, Math.ceil(this.deadline - this.elapsed)), duration: this.deadline, lives: this.lives, combo: this.combo, detail: this.status() })
   }
 
   protected get ms() { return this.elapsed * 1000 }
-  protected status() { return this.combo > 1 ? `Serie ×${this.combo}` : '' }
+  protected status() { return '' }
   protected metrics(): Metrics { return {} }
   protected winBonus() { return 500 + this.lives * 170 }
   protected timeVictory() { return true }
@@ -176,7 +176,7 @@ export abstract class ArcadeScene extends Phaser.Scene {
     this.combo++
     this.maxCombo = Math.max(this.maxCombo, this.combo)
     this.score += points
-    this.burst(x, y, color)
+    this.burst(x, y, color, this.combo % 4 === 0 ? 26 : bonus ? 21 : 13)
     if (pose) this.character.set('Collecting', this.ms, 0, true)
     if (this.combo % 4 === 0) this.options.react('combo')
     else if (bonus) this.options.react('bonus')
@@ -199,11 +199,17 @@ export abstract class ArcadeScene extends Phaser.Scene {
       dot.x += dot.vx * dt
       dot.y += dot.vy * dt
       dot.vy += 200 * dt
-      this.fg.fillStyle(dot.color, Math.min(1, dot.age * 2.5)).fillCircle(dot.x, dot.y, 2.5)
+      const alpha = Math.min(1, dot.age * 2.5)
+      const r = dot.age * 5
+      this.fg.fillStyle(dot.color, alpha).fillTriangle(dot.x - r, dot.y, dot.x, dot.y - r, dot.x + r, dot.y)
+        .fillTriangle(dot.x - r, dot.y, dot.x, dot.y + r, dot.x + r, dot.y)
+      this.fg.fillStyle(0xfff8dd, alpha).fillCircle(dot.x, dot.y, 1.2)
     }
     for (const dot of this.snow) {
       const motion = this.reduced ? 0 : this.elapsed
-      this.fg.fillStyle(0xe2f7ff, .48).fillCircle((dot.x + motion * (9 + dot.r)) % W, (dot.y + motion * (23 + dot.r * 5)) % H, dot.r)
+      const x = (dot.x + motion * (8 + dot.r * 6) + Math.sin(motion + dot.y) * dot.r * 2 + W) % W
+      const y = (dot.y + motion * (13 + dot.r * 12)) % H
+      this.fg.fillStyle(0xe2f7ff, .29 + dot.r * .13).fillCircle(x, y, dot.r)
     }
   }
 

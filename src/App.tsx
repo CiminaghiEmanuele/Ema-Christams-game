@@ -221,7 +221,7 @@ export function App() {
       {!round && <button className="mobile-share" onClick={() => void shareVillage()}>Condividi il villaggio</button>}
       <p>Progetto indipendente, non ufficiale Microsoft.</p></div></footer>
     {updateWorker && !round && <div className="global-notice"><p>Una nuova versione del villaggio è pronta.</p><button className="secondary" onClick={() => void updateWorker()}>Aggiorna</button></div>}
-    {panel && <Dialog title={panels[panel]} close={() => { if (!spinner) setPanel(null) }}>
+    {panel && <Dialog title={panels[panel]} wide={panel === 'board'} close={() => { if (!spinner) setPanel(null) }}>
       {panel === 'profile' && <ProfilePanel profile={profile} />}
       {panel === 'board' && <Leaderboard profile={profile} player={player} />}
       {panel === 'achievements' && <AchievementPanel profile={profile} />}

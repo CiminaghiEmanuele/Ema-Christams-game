@@ -28,7 +28,7 @@ class Catcher extends ArcadeScene {
   protected metrics() { return { gifts: this.giftCount } }
   protected timeVictory() { return this.giftCount > 0 }
   protected winBonus() { return 0 }
-  protected status() { return super.status() || 'Pacchi d’oro e stelle valgono di più' }
+  protected status() { return 'Pacchi d’oro e stelle valgono di più' }
 
   private sleighX() { return W / 2 + Math.sin(this.elapsed * .49) * 320 }
   protected step(dt: number) {
@@ -79,8 +79,18 @@ class Catcher extends ArcadeScene {
   protected paint() {
     const g = this.gfx.clear()
     this.fg.clear()
-    g.fillStyle(0x20173d, .45).fillRect(0, 0, W, H)
-    for (let i = 0; i < 12; i++) fir(g, i * 93, floor - 19, 76 + i % 4 * 16, i % 2 ? 0x305374 : 0x23647a)
+    g.fillStyle(0x321b47, .22).fillRect(0, 0, W, H)
+    for (let i = 0; i < 11; i++) fir(g, i * 106 + 39, floor - 61, 45 + i % 4 * 12, 0x546f97)
+    for (let i = 0; i < 12; i++) {
+      const x = i * 93
+      const h = 76 + i % 4 * 16
+      fir(g, x, floor - 19, h, i % 2 ? 0x305374 : 0x23647a)
+      if (i % 2 && i % 3 !== 0) {
+        g.fillStyle(0xffdb97, .28).fillCircle(x, floor - h - 18, 12)
+        star(g, x, floor - h - 20, 5, 0xffd082)
+        g.fillStyle(0xffce89, .85).fillCircle(x - 12, floor - 19 - h * .33, 3.4).fillCircle(x + 11, floor - 19 - h * .58, 2.6)
+      }
+    }
     g.fillStyle(0xd1e7f9).fillEllipse(W / 2, 493, W + 140, 112)
     g.fillStyle(0xf6fcff).fillEllipse(W / 2 - 45, 519, W + 183, 124)
     const sx = this.sleighX()

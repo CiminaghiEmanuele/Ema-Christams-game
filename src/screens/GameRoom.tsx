@@ -1,6 +1,6 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import type { ComponentType, ReactNode } from 'react'
-import { ArrowLeft, Clock3, Heart, Pause, Play, RotateCcw, Star } from 'lucide-react'
+import { ArrowLeft, Clock3, Heart, Pause, Play, RotateCcw, Sparkles, Star } from 'lucide-react'
 import { AvatarReactionController, faceUrl, faces } from '../controllers/AvatarReactionController'
 import { games, scoreText } from '../config/arcade'
 import { audio } from '../audio/chimes'
@@ -28,10 +28,12 @@ export function GameRoom({ game, seed, difficulty, finish, exit, restart }: {
   const [hud, setHud] = useState<GameHud>({ score: 0, seconds: data.duration, duration: data.duration })
   const [paused, setPaused] = useState(false)
   const [face, setFace] = useState<Reaction>('playing')
+  const [reward, setReward] = useState<{ points: number; streak: boolean; key: number }>()
   const controller = useRef(new AvatarReactionController())
   const hudRef = useRef(hud)
   const frame = useRef<HTMLElement>(null)
   const mounted = useRef(false)
+  const rewardTimer = useRef<number>(undefined)
   useEffect(() => {
     mounted.current = true
     const visibility = () => { if (document.hidden) setPaused(true) }
@@ -51,6 +53,7 @@ export function GameRoom({ game, seed, difficulty, finish, exit, restart }: {
     return () => {
       mounted.current = false
       window.clearInterval(tick)
+      window.clearTimeout(rewardTimer.current)
       document.removeEventListener('visibilitychange', visibility)
       window.removeEventListener('pointerdown', activity)
       window.removeEventListener('keydown', activity)
@@ -68,10 +71,16 @@ export function GameRoom({ game, seed, difficulty, finish, exit, restart }: {
     if (reaction === 'hit') audio.play('error')
   }, [])
   const updateHud = useCallback((next: GameHud) => {
+    const points = next.score - hudRef.current.score
+    if (points > 0) {
+      setReward(previous => ({ points, streak: (next.combo ?? 0) > 1, key: (previous?.key ?? 0) + 1 }))
+      window.clearTimeout(rewardTimer.current)
+      rewardTimer.current = window.setTimeout(() => setReward(undefined), 950)
+    }
     hudRef.current = next
     setHud(next)
   }, [])
-  return <main id="contenuto" className="game-room">
+  return <main id="contenuto" className="game-room scene-enter" data-game={game} style={{ '--landmark': data.hue } as React.CSSProperties}>
     <nav className="game-nav" aria-label="Comandi partita">
       <button className="secondary" onClick={() => setPaused(true)}><ArrowLeft size={17} /> Villaggio</button>
       <span className="eyebrow">{data.landmark}</span>
@@ -81,7 +90,8 @@ export function GameRoom({ game, seed, difficulty, finish, exit, restart }: {
       <header className="game-header">
         <div className="game-player"><img src={faceUrl(face)} alt="Ritratto di Ema" /><div><p className="eyebrow">IN PARTITA</p><h1>{data.title}</h1></div></div>
         <div className="hud">
-          <span aria-label={`${hud.score} punti`}><Star size={17} />{scoreText.format(hud.score)}</span>
+          <span className="hud-score" aria-label={`${hud.score} punti`}><Star size={17} />{scoreText.format(hud.score)}
+            {reward && <b key={reward.key} className="score-pop" data-streak={reward.streak} aria-hidden="true">+{scoreText.format(reward.points)}</b>}</span>
           <span className={hud.duration && hud.seconds <= 10 ? 'urgent' : ''} aria-label={`${hud.seconds} secondi`}><Clock3 size={17} />{Math.floor(hud.seconds / 60)}:{String(hud.seconds % 60).padStart(2, '0')}</span>
           {hud.lives !== undefined && <span aria-label={`${hud.lives} vite`}><Heart size={17} />{hud.lives}</span>}
         </div>
@@ -93,7 +103,8 @@ export function GameRoom({ game, seed, difficulty, finish, exit, restart }: {
             <div className="game-loading"><p>Gioco non disponibile.</p><button className="secondary" onClick={exit}>Torna al villaggio</button></div>}
         </Suspense>
       </GameError>
-      <div className="game-controls"><span>{data.controls}</span>{hud.detail && <strong>{hud.detail}</strong>}</div>
+      <div className="game-controls"><span>{data.controls}</span>{hud.detail && <strong>{hud.detail}</strong>}
+        {(hud.combo ?? 0) > 1 && <b className="combo-chip" aria-label={`Combo ${hud.combo}`}><Sparkles size={16} /> ×{hud.combo}</b>}</div>
     </section>
     {paused && <Dialog title="Partita in pausa" close={() => setPaused(false)}>
       <div className="panel-body pause-actions">

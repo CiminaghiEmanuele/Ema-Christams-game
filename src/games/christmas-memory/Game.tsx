@@ -17,7 +17,7 @@ export default function Game({ seed, difficulty, paused, updateHud, react, finis
   const solved = state.matched.length === deck.length
 
   useEffect(() => {
-    updateHud({ score: memoryScore(state, difficulty, pending?.matched && solved ? pending.at : elapsed * 1000), seconds: elapsed, duration: 0,
+    updateHud({ score: memoryScore(state, difficulty, pending?.matched && solved ? pending.at : elapsed * 1000), seconds: elapsed, duration: 0, combo: state.combo,
       detail: `${state.moves.length} mosse · ${state.matched.length / 2}/${difficulty} coppie` })
   }, [state, difficulty, elapsed, updateHud, pending, solved])
 

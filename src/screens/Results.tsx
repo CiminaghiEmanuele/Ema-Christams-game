@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
-import { ArrowLeft, Download, Link2, RotateCcw, Share2, Swords, Trophy } from 'lucide-react'
+import { ArrowLeft, Download, Image, Link2, RotateCcw, Share2, Snowflake, Swords, Trophy } from 'lucide-react'
 import { games, rankTitle, scoreText } from '../config/arcade'
 import { badges } from '../services/profile'
 import { challengeUrl, copyLink, postcard, share } from '../services/sharing'
@@ -17,19 +17,21 @@ export function Results({ game, result, nickname, unlocked, retry, exit, online,
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [fallback, setFallback] = useState(false)
+  const [preview, setPreview] = useState(false)
+  const [previewFailed, setPreviewFailed] = useState(false)
   const [card, setCard] = useState<{ file: File; story: boolean; rank?: number }>()
   const url = challengeUrl(game)
   const text = `Ho fatto ${scoreText.format(result.score)} punti in ${games[game].title} su Ema’s Christmas Arcade! Riesci a battermi?`
   const file = card?.story === story && card.rank === rank ? card.file : undefined
   useEffect(() => {
-    if (!navigator.share || !navigator.canShare) return
+    if (file || (!preview && (!navigator.share || !navigator.canShare))) return
     let current = true
     void postcard(game, result, nickname, story, rank).then(
-      image => { if (current) setCard({ file: image, story, rank }) },
-      error => console.warn('Cartolina non precaricata; disponibile la condivisione del link.', error),
+      image => { if (current) { setCard({ file: image, story, rank }); setPreviewFailed(false) } },
+      error => { if (current) setPreviewFailed(true); console.warn('Cartolina non disponibile.', error) },
     )
     return () => { current = false }
-  }, [game, nickname, rank, result, story])
+  }, [file, game, nickname, preview, rank, result, story])
   async function action(kind: 'share' | 'download' | 'copy' | 'challenge') {
     setBusy(true)
     setFallback(false)
@@ -59,12 +61,20 @@ export function Results({ game, result, nickname, unlocked, retry, exit, online,
       setBusy(false)
     }
   }
-  return <main id="contenuto" className="result-room">
-    <section className="result-card">
-      <Snow count={22} />
-      <p className="eyebrow"><Trophy size={17} /> {games[game].title}</p>
-      <motion.img className="result-avatar" alt={result.won ? 'Ema felice per la vittoria' : 'Ema triste per la sconfitta'}
-        src={faceUrl(result.won ? 'win' : 'gameOver')} initial={{ scale: reduced ? 1 : .8 }} animate={{ scale: 1 }} />
+  const Outcome = result.won ? Trophy : Snowflake
+  return <main id="contenuto" className="result-room scene-enter">
+    <section className="result-card" data-outcome={result.won ? 'win' : 'loss'}>
+      <div className="result-theatre" aria-hidden="true" />
+      <Snow count={24} />
+      <div className="result-spotlight">
+        <p className="eyebrow result-ribbon"><Outcome size={16} /> {result.won ? 'MISSIONE COMPIUTA' : 'MISSIONE CONCLUSA'}</p>
+        <div className="result-emblem">
+          <motion.img className="result-avatar" alt={result.won ? 'Ema felice per la vittoria' : 'Ema triste per la sconfitta'}
+            src={faceUrl(result.won ? 'win' : 'gameOver')} initial={{ scale: reduced ? 1 : .8 }} animate={{ scale: 1 }} />
+        </div>
+      </div>
+      <div className="result-summary">
+      <p className="eyebrow">{games[game].title}</p>
       <h1>{result.won ? 'Che Natale!' : 'La sfida è finita!'}</h1>
       <p className="result-score">{scoreText.format(result.score)} <small>punti</small></p>
       {game === 'azure-outage' && <p className="result-rank">{rankTitle(result.score)} <small>· titolo ludico non ufficiale</small></p>}
@@ -77,17 +87,37 @@ export function Results({ game, result, nickname, unlocked, retry, exit, online,
         <button className="cta" onClick={retry}><RotateCcw size={18} /> Gioca ancora</button>
         <button className="secondary" onClick={exit}><ArrowLeft size={17} /> Torna al villaggio</button>
       </div>
+      </div>
+      <section className="result-share" aria-label="Cartolina della partita">
+      <header><div><p className="eyebrow">POSTA DAL POLO NORD</p><h2>Spedisci la tua impresa</h2></div>
+        <button className="secondary" aria-expanded={preview} onClick={() => { setPreviewFailed(false); setPreview(!preview) }}><Image size={16} /> {preview ? 'Chiudi anteprima' : 'Apri anteprima'}</button>
+      </header>
+      {preview && <div className="postcard-preview">
+        {file ? <PostcardPreview file={file} alt={`Anteprima della cartolina di ${nickname} in ${games[game].title}`} /> :
+          <p role="status">{previewFailed ? 'Anteprima non disponibile.' : 'Preparazione della cartolina…'}</p>}
+      </div>}
       <div className="share-actions">
         <button className="secondary" disabled={busy} onClick={() => void action('share')}><Share2 size={16} /> Condividi</button>
         <button className="secondary" disabled={busy} onClick={() => void action('download')}><Download size={16} /> Scarica risultato</button>
         <button className="secondary" disabled={busy} onClick={() => void action('copy')}><Link2 size={16} /> Copia link</button>
         <button className="secondary" disabled={busy} onClick={() => void action('challenge')}><Swords size={16} /> Sfida un amico</button>
-        <label>Formato <select value={story ? 'story' : 'square'} onChange={e => setStory(e.target.value === 'story')}>
+        <label>Formato <select value={story ? 'story' : 'square'} onChange={e => { setPreviewFailed(false); setStory(e.target.value === 'story') }}>
           <option value="square">Quadrato 1080×1080</option><option value="story">Storia 1080×1920</option>
         </select></label>
       </div>
       {notice && <p className="notice" role="status">{notice}</p>}
       {fallback && <input aria-label="Link della sfida" readOnly value={url} onFocus={e => e.target.select()} />}
+      </section>
     </section>
   </main>
+}
+
+function PostcardPreview({ file, alt }: { file: File; alt: string }) {
+  const [image, setImage] = useState<{ file: File; url: string }>()
+  useEffect(() => {
+    const url = URL.createObjectURL(file)
+    setImage({ file, url })
+    return () => URL.revokeObjectURL(url)
+  }, [file])
+  return image?.file === file ? <img src={image.url} alt={alt} /> : <p role="status">Preparazione della cartolina…</p>
 }

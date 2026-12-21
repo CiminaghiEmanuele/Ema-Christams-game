@@ -22,7 +22,7 @@ Apri l'indirizzo mostrato da Vite. Per provare la PWA, esegui `npm run build` e 
 | Azure Christmas Outage | Scegli con 1–3 o tocca una risposta; ogni spiegazione rimanda a Microsoft Learn. 180 s. |
 | Christmas Memory | Tocca o attiva le carte con la tastiera. 6, 8 o 9 coppie; massimo 5 minuti. |
 
-La classifica locale somma i sei record personali, fino a 60.000 punti. Il profilo mostra stelle, partite e 22 distintivi. Le cartoline dei risultati si scaricano come PNG quadrato o verticale; il QR apre un collegamento al gioco, non un risultato o una credenziale. Le qualifiche di Azure Christmas Outage sono ricompense ludiche, non certificazioni o riconoscimenti Microsoft.
+La classifica locale somma i sei record personali, fino a 60.000 punti; il podio mostra solo le posizioni effettivamente occupate. Il profilo mostra stelle, partite e 22 distintivi. Nella schermata dei risultati puoi aprire l'anteprima della cartolina e scegliere il PNG quadrato (1080×1080) o verticale (1080×1920); il QR apre un collegamento al gioco, non un risultato o una credenziale. Le qualifiche di Azure Christmas Outage sono ricompense ludiche, non certificazioni o riconoscimenti Microsoft.
 
 ## Backend facoltativo con emulatore
 

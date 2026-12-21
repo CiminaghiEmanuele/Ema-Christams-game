@@ -60,6 +60,7 @@ test('sospende un gioco quando la pagina è nascosta e riparte su richiesta', as
 })
 
 test('porta a termine una partita, salva il record e scarica le due cartoline', async ({ page }) => {
+  test.setTimeout(60000)
   await page.addInitScript(() => {
     const random = crypto.getRandomValues.bind(crypto)
     crypto.getRandomValues = ((array: Uint32Array) => {
@@ -80,14 +81,21 @@ test('porta a termine una partita, salva il record e scarica le due cartoline', 
   }
   await expect(page.getByRole('heading', { name: 'Che Natale!' })).toBeVisible()
   await expect(page.getByText('Memoria Fotografica', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Apri anteprima' }).click()
+  const preview = page.getByRole('img', { name: /Anteprima della cartolina/ })
   for (const format of ['square', 'story']) {
     await page.getByLabel('Formato').selectOption(format)
+    await expect.poll(() => preview.evaluate((image: HTMLImageElement) => image.naturalHeight)).toBe(format === 'story' ? 1920 : 1080)
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Scarica risultato' }).click()])
     const fs = await import('node:fs/promises')
     const bytes = await fs.readFile((await download.path())!)
     expect(bytes.readUInt32BE(16)).toBe(1080)
     expect(bytes.readUInt32BE(20)).toBe(format === 'story' ? 1920 : 1080)
   }
+  await page.getByRole('button', { name: 'Chiudi anteprima' }).click()
+  await expect(preview).toHaveCount(0)
+  await page.getByRole('button', { name: 'Apri anteprima' }).click()
+  await expect.poll(() => preview.evaluate((image: HTMLImageElement) => image.naturalHeight)).toBe(1920)
   await page.reload()
   await page.getByRole('button', { name: 'Classifica', exact: true }).click()
   await expect(page.getByText('La tua posizione: 1')).toBeVisible()

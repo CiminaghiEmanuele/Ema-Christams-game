@@ -63,7 +63,7 @@ class Runner extends ArcadeScene {
   protected metrics() { return { gifts: this.gifts, powers: this.powerCount } }
   protected status() {
     const active = powers.filter(key => key === 'scudo' ? this.shield : this.powered(key)).map(key => powerNames[key])
-    return [super.status(), ...active].filter(Boolean).join(' · ')
+    return active.join(' · ')
   }
 
   protected step(dt: number) {
@@ -136,19 +136,21 @@ class Runner extends ArcadeScene {
   protected paint() {
     const g = this.gfx.clear()
     this.fg.clear()
-    g.fillStyle(0x0c2147, .38).fillRect(0, 0, W, H)
+    this.art.setDisplaySize(W + 90, H).setX(this.reduced ? -32 : -32 - Math.sin(this.distance * .00042) * 26)
+    g.fillStyle(0x151e42, .1).fillRect(0, 0, W, H)
     for (let layer = 0; layer < 3; layer++) {
       const space = [171, 125, 192][layer]
       const shift = (this.distance * [.13, .28, .55][layer]) % space
       const base = [313, 389, 425][layer]
       for (let i = 0; i < Math.ceil(W / space) + 2; i++) {
-        const x = i * space - shift
-        fir(g, x, base, 62 + layer * 20 + i % 3 * 12, [0x3c6484, 0x2c5774, 0x235366][layer])
+        const x = i * space - shift + layer * 48
+        fir(g, x, base, 55 + layer * 24 + i % 3 * 12, [0x49648d, 0x31577e, 0x205064][layer])
       }
     }
-    g.fillStyle(0xd5e9fa).fillRect(0, floor - 5, W, H - floor + 5)
-    g.fillStyle(0xf0fcff).fillRect(0, floor - 7, W, 9)
-    g.fillStyle(0x99b5d5, .57).fillRect(0, floor + 40, W, 21)
+    g.fillStyle(0xe1efff).fillRect(0, floor - 5, W, H - floor + 5)
+    g.fillStyle(0xf8fcff).fillRect(0, floor - 7, W, 8)
+    g.fillStyle(0xb2c7e5).fillRect(0, floor + 43, W, 21)
+    g.lineStyle(1, 0x88abd2, .58).lineBetween(0, floor + 45, W, floor + 45).lineBetween(0, floor + 58, W, floor + 58)
     for (let x = 0; x <= W + 145; x += 145) {
       const p = x - this.distance % 145
       g.fillStyle(0xa1c0de, .6).fillEllipse(p + 28, floor + 15, 40, 5)

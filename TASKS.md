@@ -10,3 +10,10 @@
 - [x] **8 · Test e correzioni.** Installazione, lint, TypeScript, 12 test Vitest e build frontend/API riusciti. Tutti i 13 test Playwright sono passati sia in Edge sia in Chrome. Avvio dei sei giochi verificato anche in Firefox desktop e WebKit con viewport iPhone emulato. Corretto il precache PWA: le icone duplicate impedivano al service worker di servire l'app senza rete. La build segnala la dimensione del chunk Phaser, caricato solo nei giochi d'azione.
 - [x] **9 · Revisione visiva.** Villaggio e partite visionati in Edge desktop e mobile emulato, in verticale e orizzontale. Corrette sovrapposizione del titolo, etichetta del centro di controllo e colori del timer. Sei screenshot salvati negli allegati della sessione. Safari su dispositivo reale e prestazioni a 60 FPS su hardware mobile non misurati.
 - [x] **10 · README e consegna.** Avvio locale, Azurite, limiti della modalità online e workflow manuale documentati. Consegna sul branch locale, senza push, PR o pubblicazione.
+
+## Seconda iterazione · Direzione artistica
+
+- [x] Acquisite le schermate di partenza su desktop e mobile: villaggio, finestre, sei giochi, esiti, classifica e cartoline.
+- [x] Rivisti villaggio, logo, fondali, feedback di punteggio e combo, scene di esito, podio 3D e cartoline con anteprima, senza cambiare le regole dei giochi.
+- [x] Confronti prima/dopo archiviati: 84 PNG su desktop e mobile emulato. Corrette la composizione del fondale di Snowball Battle, la resa SVG in Phaser e la barra di partita a 320 px. Verificati anche 844×390, parallasse e movimento ridotto.
+- [x] Lint, TypeScript, 12 test Vitest, build PWA e API, 14 test Playwright in Edge riusciti. Verificati entrambi i formati PNG e la matrice QR nelle immagini esportate. Il podio con più giocatori negli screenshot usa dati intercettati solo in locale.
